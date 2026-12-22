@@ -3,11 +3,12 @@ name: Larn
 on:
   push:
     branches: [ master ]
+    tags: [ '**' ]
   pull_request:
     branches: [ master ]
 
 env:
-  VERSION: "26.40"
+  VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '26.40' }}
 
 jobs:
   build-native:
@@ -42,14 +43,14 @@ jobs:
         cp -r docs package/
         cp -r larnfiles package/
         ldd larn | awk '{print $3}' | xargs -I{} cp -v {} package/ || true
-        tar -czf larn-26.04-linux-amd64.tar.gz -C package .
+        tar -czf larn-${VERSION}-linux-amd64.tar.gz -C package .
 
     - name: Upload (Ubuntu)
       if: matrix.os == 'ubuntu-latest'
       uses: actions/upload-artifact@v4
       with:
         name: larn-linux-amd64
-        path: larn-26.04-linux-amd64.tar.gz
+        path: larn-${{ env.VERSION }}-linux-amd64.tar.gz
 
     # macOS
     - name: Install dependencies (macOS)
@@ -68,14 +69,14 @@ jobs:
         cp -r docs package/
         cp -r larnfiles package/
         otool -L larn | awk '{print $1}' | grep '/' | xargs -I{} cp -v {} package/ || true
-        tar -czf larn-26.04-macos-universal.tar.gz -C package .
+        tar -czf larn-${VERSION}-macos-universal.tar.gz -C package .
 
     - name: Upload (macOS)
       if: matrix.os == 'macos-latest'
       uses: actions/upload-artifact@v4
       with:
         name: larn-macos-universal
-        path: larn-26.04-macos-universal.tar.gz
+        path: larn-${{ env.VERSION }}-macos-universal.tar.gz
 
   build-cross:
     name: Cross-compile for ${{ matrix.platform }}
@@ -129,13 +130,13 @@ jobs:
         cp -r larnfiles package/
         cp out-${SAFE}/*.so* package/ 2>/dev/null || true
         cp out-${SAFE}/*.a package/ 2>/dev/null || true
-        tar -czf larn-26.04-${SAFE}.tar.gz -C package .
+        tar -czf larn-${VERSION}-${SAFE}.tar.gz -C package .
 
     - name: Upload
       uses: actions/upload-artifact@v4
       with:
-        name: larn-${{ env.SAFE }}
-        path: larn-26.04-${{ env.SAFE }}.tar.gz
+        name: larn-cross-${{ strategy.job-index }}
+        path: larn-${{ env.VERSION }}-*.tar.gz
 
   build-alpha:
     name: Cross-compile Alpha (alpha-linux-gnu)
@@ -183,13 +184,13 @@ jobs:
         cp -r larnfiles package/
         cp /usr/alpha-linux-gnu/lib/libncursesw.a package/
         cp /usr/alpha-linux-gnu/lib/libtinfow.a package/
-        tar -czf larn-26.04-linux-dec-alpha.tar.gz -C package .
+        tar -czf larn-${VERSION}-linux-dec-alpha.tar.gz -C package .
 
     - name: Upload Alpha
       uses: actions/upload-artifact@v4
       with:
         name: larn-linux-dec-alpha
-        path: larn-26.04-linux-dec-alpha.tar.gz
+        path: larn-${{ env.VERSION }}-linux-dec-alpha.tar.gz
 
   build-sparc64:
     name: Cross-compile UltraSPARC (sparc64-linux-gnu)
@@ -237,13 +238,13 @@ jobs:
         cp -r larnfiles package/
         cp /usr/sparc64-linux-gnu/lib/libncursesw.a package/
         cp /usr/sparc64-linux-gnu/lib/libtinfow.a package/
-        tar -czf larn-26.04-linux-sparc64.tar.gz -C package .
+        tar -czf larn-${VERSION}-linux-sparc64.tar.gz -C package .
 
     - name: Upload SPARC64
       uses: actions/upload-artifact@v4
       with:
         name: larn-linux-sparc64
-        path: larn-26.04-linux-sparc64.tar.gz
+        path: larn-${{ env.VERSION }}-linux-sparc64.tar.gz
 
   build-hppa:
     name: Cross-compile HPPA (hppa-linux-gnu)
@@ -291,13 +292,13 @@ jobs:
         cp -r larnfiles package/
         cp /usr/hppa-linux-gnu/lib/libncursesw.a package/
         cp /usr/hppa-linux-gnu/lib/libtinfow.a package/
-        tar -czf larn-26.04-linux-hppa.tar.gz -C package .
+        tar -czf larn-${VERSION}-linux-hppa.tar.gz -C package .
 
     - name: Upload HPPA
       uses: actions/upload-artifact@v4
       with:
         name: larn-linux-hppa
-        path: larn-26.04-linux-hppa.tar.gz
+        path: larn-${{ env.VERSION }}-linux-hppa.tar.gz
 
   build-m68k:
     name: Cross-compile m68k (m68k-linux-gnu)
@@ -345,13 +346,13 @@ jobs:
         cp -r larnfiles package/
         cp /usr/m68k-linux-gnu/lib/libncursesw.a package/
         cp /usr/m68k-linux-gnu/lib/libtinfow.a package/
-        tar -czf larn-26.04-linux-m68k.tar.gz -C package .
+        tar -czf larn-${VERSION}-linux-m68k.tar.gz -C package .
 
     - name: Upload m68k
       uses: actions/upload-artifact@v4
       with:
         name: larn-linux-m68k
-        path: larn-26.04-linux-m68k.tar.gz
+        path: larn-${{ env.VERSION }}-linux-m68k.tar.gz
 
   build-powerpc:
     name: Cross-compile PowerPC (powerpc-linux-gnu)
@@ -399,13 +400,13 @@ jobs:
         cp -r larnfiles package/
         cp /usr/powerpc-linux-gnu/lib/libncursesw.a package/
         cp /usr/powerpc-linux-gnu/lib/libtinfow.a package/
-        tar -czf larn-26.04-linux-powerpc.tar.gz -C package .
+        tar -czf larn-${VERSION}-linux-powerpc.tar.gz -C package .
 
     - name: Upload PowerPC
       uses: actions/upload-artifact@v4
       with:
         name: larn-linux-powerpc
-        path: larn-26.04-linux-powerpc.tar.gz
+        path: larn-${{ env.VERSION }}-linux-powerpc.tar.gz
 
   build-powerpc64:
     name: Cross-compile PowerPC64 (powerpc64-linux-gnu)
@@ -453,10 +454,40 @@ jobs:
         cp -r larnfiles package/
         cp /usr/powerpc64-linux-gnu/lib/libncursesw.a package/
         cp /usr/powerpc64-linux-gnu/lib/libtinfow.a package/
-        tar -czf larn-26.04-linux-powerpc64.tar.gz -C package .
+        tar -czf larn-${VERSION}-linux-powerpc64.tar.gz -C package .
 
     - name: Upload PowerPC64
       uses: actions/upload-artifact@v4
       with:
         name: larn-linux-powerpc64
-        path: larn-26.04-linux-powerpc64.tar.gz
+        path: larn-${{ env.VERSION }}-linux-powerpc64.tar.gz
+
+  publish-release:
+    name: Publish GitHub release
+    if: github.ref_type == 'tag'
+    needs:
+      - build-native
+      - build-cross
+      - build-alpha
+      - build-sparc64
+      - build-hppa
+      - build-m68k
+      - build-powerpc
+      - build-powerpc64
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+    - name: Download build artifacts
+      uses: actions/download-artifact@v4
+      with:
+        path: release-assets
+        merge-multiple: true
+
+    - name: Create GitHub release
+      uses: softprops/action-gh-release@v2
+      with:
+        tag_name: ${{ github.ref_name }}
+        generate_release_notes: true
+        files: release-assets/*.tar.gz

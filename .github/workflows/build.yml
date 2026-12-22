@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest]
 
     steps:
     - name: Checkout
@@ -51,32 +51,6 @@ jobs:
       with:
         name: larn-linux-amd64
         path: larn-${{ env.VERSION }}-linux-amd64.tar.gz
-
-    # macOS
-    - name: Install dependencies (macOS)
-      if: matrix.os == 'macos-latest'
-      run: brew install ncurses
-
-    - name: Build (macOS)
-      if: matrix.os == 'macos-latest'
-      run: make -f Makefile.macos
-
-    - name: Package (macOS)
-      if: matrix.os == 'macos-latest'
-      run: |
-        mkdir package
-        cp larn package/
-        cp -r docs package/
-        cp -r larnfiles package/
-        otool -L larn | awk '{print $1}' | grep '/' | xargs -I{} cp -v {} package/ || true
-        tar -czf larn-${VERSION}-macos-universal.tar.gz -C package .
-
-    - name: Upload (macOS)
-      if: matrix.os == 'macos-latest'
-      uses: actions/upload-artifact@v4
-      with:
-        name: larn-macos-universal
-        path: larn-${{ env.VERSION }}-macos-universal.tar.gz
 
   build-cross:
     name: Cross-compile for ${{ matrix.platform }}

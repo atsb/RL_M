@@ -84,8 +84,8 @@ jobs:
           "monster.c", "moreobj.c", "movem.c", "nap.c", "object.c", "regen.c",
           "savelev.c", "scores.c", "spells.c", "spheres.c", "store.c", "tok.c"
         )
-        & cl /nologo /O2 /D_CRT_SECURE_NO_WARNINGS /DMULTIPLE_SCORE_ENTRY `
-          "/I$pdcurses" $sources "/Febin\larn.exe" `
+        & cl /nologo /O2 /D_CRT_SECURE_NO_WARNINGS /DWIN32 /DMULTIPLE_SCORE_ENTRY `
+          "/I$pdcurses" /Iwin32 $sources "/Febin\larn.exe" `
           "$pdcurses\wincon\pdcurses.lib" user32.lib advapi32.lib
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 

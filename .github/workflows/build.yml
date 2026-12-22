@@ -60,19 +60,34 @@ jobs:
     - name: Checkout
       uses: actions/checkout@v4
 
-    - name: Set up MinGW
-      uses: msys2/setup-msys2@v2
-      with:
-        msystem: MINGW64
-        update: true
-        install: mingw-w64-x86_64-gcc mingw-w64-x86_64-make mingw-w64-x86_64-pdcurses
+    - name: Set up MSVC
+      uses: ilammy/msvc-dev-cmd@v1
+
+    - name: Build PDCurses
+      shell: pwsh
+      run: |
+        $pdcurses = Join-Path $env:RUNNER_TEMP "PDCurses"
+        git clone --depth 1 --branch 3.9 https://github.com/wmcbrine/PDCurses.git $pdcurses
+        Push-Location (Join-Path $pdcurses "wincon")
+        nmake /f Makefile.vc
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        Pop-Location
 
     - name: Build (Windows)
       shell: pwsh
       run: |
-        $env:PATH = "C:\msys64\mingw64\bin;$env:PATH"
-        mingw32-make -f Makefile.mingw SHELL=cmd.exe prep
-        mingw32-make -f Makefile.mingw SHELL=cmd.exe
+        New-Item -ItemType Directory -Path bin | Out-Null
+        $pdcurses = Join-Path $env:RUNNER_TEMP "PDCurses"
+        $sources = @(
+          "action.c", "bill.c", "create.c", "data.c", "diag.c", "display.c",
+          "fortune.c", "global.c", "help.c", "inventory.c", "io.c", "main.c",
+          "monster.c", "moreobj.c", "movem.c", "nap.c", "object.c", "regen.c",
+          "savelev.c", "scores.c", "spells.c", "spheres.c", "store.c", "tok.c"
+        )
+        & cl /nologo /O2 /D_CRT_SECURE_NO_WARNINGS /DMULTIPLE_SCORE_ENTRY `
+          "/I$pdcurses" $sources "/Febin\larn.exe" `
+          "$pdcurses\wincon\pdcurses.lib" user32.lib advapi32.lib
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
     - name: Package (Windows)
       shell: pwsh
@@ -82,17 +97,6 @@ jobs:
         Copy-Item bin\larn.exe $package\
         Copy-Item docs $package\ -Recurse
         Copy-Item larnfiles $package\ -Recurse
-
-        $mingwBin = "C:\msys64\mingw64\bin"
-        $imports = & "$mingwBin\objdump.exe" -p bin\larn.exe |
-          Select-String 'DLL Name:\s*(.+)$' |
-          ForEach-Object { $_.Matches[0].Groups[1].Value.Trim() }
-        foreach ($dll in $imports) {
-          $runtime = Join-Path $mingwBin $dll
-          if (Test-Path $runtime) {
-            Copy-Item $runtime $package\
-          }
-        }
 
         Compress-Archive -Path "$package\*" -DestinationPath "larn-$env:VERSION-windows-amd64.zip"
 

@@ -52,6 +52,56 @@ jobs:
         name: larn-linux-amd64
         path: larn-${{ env.VERSION }}-linux-amd64.tar.gz
 
+  build-windows:
+    name: Native build on Windows
+    runs-on: windows-latest
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+
+    - name: Set up MinGW
+      uses: msys2/setup-msys2@v2
+      with:
+        msystem: MINGW64
+        update: true
+        install: mingw-w64-x86_64-gcc mingw-w64-x86_64-make mingw-w64-x86_64-pdcurses
+
+    - name: Build (Windows)
+      shell: pwsh
+      run: |
+        $env:PATH = "C:\msys64\mingw64\bin;$env:PATH"
+        mingw32-make -f Makefile.mingw SHELL=cmd.exe prep
+        mingw32-make -f Makefile.mingw SHELL=cmd.exe
+
+    - name: Package (Windows)
+      shell: pwsh
+      run: |
+        $package = "package"
+        New-Item -ItemType Directory -Path $package | Out-Null
+        Copy-Item bin\larn.exe $package\
+        Copy-Item docs $package\ -Recurse
+        Copy-Item larnfiles $package\ -Recurse
+
+        $mingwBin = "C:\msys64\mingw64\bin"
+        $imports = & "$mingwBin\objdump.exe" -p bin\larn.exe |
+          Select-String 'DLL Name:\s*(.+)$' |
+          ForEach-Object { $_.Matches[0].Groups[1].Value.Trim() }
+        foreach ($dll in $imports) {
+          $runtime = Join-Path $mingwBin $dll
+          if (Test-Path $runtime) {
+            Copy-Item $runtime $package\
+          }
+        }
+
+        Compress-Archive -Path "$package\*" -DestinationPath "larn-$env:VERSION-windows-amd64.zip"
+
+    - name: Upload (Windows)
+      uses: actions/upload-artifact@v4
+      with:
+        name: larn-windows-amd64
+        path: larn-${{ env.VERSION }}-windows-amd64.zip
+
   build-cross:
     name: Cross-compile for ${{ matrix.platform }}
     runs-on: ubuntu-latest
@@ -441,6 +491,7 @@ jobs:
     if: github.ref_type == 'tag'
     needs:
       - build-native
+      - build-windows
       - build-cross
       - build-alpha
       - build-sparc64
@@ -464,4 +515,6 @@ jobs:
       with:
         tag_name: ${{ github.ref_name }}
         generate_release_notes: true
-        files: release-assets/*.tar.gz
+        files: |
+          release-assets/*.tar.gz
+          release-assets/*.zip

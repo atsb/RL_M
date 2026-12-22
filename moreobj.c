@@ -847,11 +847,13 @@ specify_obj_cursor (void)
 	  /* reset cursor
 	   */
 	  cursor (playerx + 1, playery + 1);
+	  curs_set(0);
 	  return;
 	case '.':
 	  /* reset cursor
 	   */
 	  cursor (playerx + 1, playery + 1);
+	  curs_set(0);
 	  cursors ();
 
 	  if ((objx == playerx) && (objy == playery))
@@ -928,7 +930,6 @@ specify_obj_cursor (void)
 	default:
 	  break;
 	}
-		curs_set(0);
     }
 }
 

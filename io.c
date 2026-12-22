@@ -137,26 +137,6 @@ llgetch(void)
     case KEY_B2:    /* centre */
         return '.';
 
-    /* Keypad digits */
-    case '1':
-        return 'b';
-    case '2':
-        return 'j';
-    case '3':
-        return 'n';
-    case '4':
-        return 'h';
-    case '5':
-        return '.';
-    case '6':
-        return 'l';
-    case '7':
-        return 'y';
-    case '8':
-        return 'k';
-    case '9':
-        return 'u';
-
     case KEY_ENTER:
     case '\n':
     case '\r':

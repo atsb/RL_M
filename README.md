@@ -61,7 +61,9 @@ make -f Makefile.mingw
 ## 5. Preparing to Run the Binary:
 
 Larn requires the contents of the 'LARNFILES' directory to be within
-the same directory as the binary.  After that, run the Larn binary to play.
+the same directory as the binary. Keep the help file named `larn.hlp` so it
+works on DOS systems that do not support long filenames. After that, run the
+Larn binary to play.
 
 Enjoy!
 

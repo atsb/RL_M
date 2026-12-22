@@ -103,7 +103,7 @@ ansihelp(const char *s)
 /*
 * help function to display the help info
 *
-* format of the larn.help file
+* format of the larn.hlp file
 *
 * 1st character of file: # of pages of help available (ascii digit)
 * page (23 lines) for the introductory message (not counted in above)
@@ -231,12 +231,12 @@ retcont(void)
 int
 openhelp(FILE** fp_out)
 {
-    FILE* fp = fopen("larn.help", "r");
+    FILE* fp = fopen("larn.hlp", "r");
     int pages;
 
     if (!fp) {
         cursors();
-        lprintf("Can't open help file \"%s\"\n", "larn.help");
+        lprintf("Can't open help file \"%s\"\n", "larn.hlp");
         lflush();
         nap(4000);
         drawscreen();
